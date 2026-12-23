@@ -88,3 +88,26 @@ test_that("M8: reconcile_trees symmetric in matched species count", {
   n_matched_21 <- sum(r_21$mapping$in_x & r_21$mapping$in_y, na.rm = TRUE)
   expect_equal(n_matched_12, n_matched_21)
 })
+
+
+test_that("reconcile_trees aborts informatively on empty multiPhylo", {
+  emp <- structure(list(), class = "multiPhylo")
+  t1 <- ape::read.tree(text = "(A:1,B:1);")
+
+  expect_no_message(
+    expect_no_warning(
+      expect_error(
+        reconcile_trees(emp),
+        "`tree1` is a multiPhylo with 0 trees"
+      )
+    )
+  )
+  expect_no_message(
+    expect_no_warning(
+      expect_error(
+        reconcile_trees(t1, emp),
+        "`tree2` is a multiPhylo with 0 trees"
+      )
+    )
+  )
+})

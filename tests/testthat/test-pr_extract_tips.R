@@ -118,3 +118,16 @@ test_that("pr_extract_tips errors on NULL input", {
 test_that("pr_extract_tips errors on character vector of length > 1", {
   expect_error(pr_extract_tips(c("a.nwk", "b.nwk")), "phylo")
 })
+
+
+test_that("pr_extract_tips aborts informatively on empty multiPhylo", {
+  emp <- structure(list(), class = "multiPhylo")
+  expect_no_message(
+    expect_no_warning(
+      expect_error(
+        pr_extract_tips(emp),
+        "`tree` is a multiPhylo with 0 trees"
+      )
+    )
+  )
+})
