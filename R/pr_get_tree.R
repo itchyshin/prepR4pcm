@@ -319,9 +319,11 @@
 #'   [pr_tree_cache_dir()] / [pr_tree_cache_status()] /
 #'   [pr_tree_cache_clear()] for managing the on-disk cache.
 #'   The companion package
-#'   \href{https://itchyshin.github.io/pigauto/}{pigauto} consumes a
-#'   `multiPhylo` directly via `multi_impute_trees()` for posterior-
-#'   tree PCMs --- request a posterior sample with `n_tree > 1`.
+#'   \href{https://itchyshin.github.io/pigauto/}{pigauto} can fill
+#'   missing trait values on each tree of a `multiPhylo` with
+#'   `multi_impute_trees()`, once [reconcile_apply()] has given the tips
+#'   the names in your data --- request a posterior sample with
+#'   `n_tree > 1`.
 #'
 #' @references
 #' Backend reference trees:

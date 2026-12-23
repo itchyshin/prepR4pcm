@@ -205,6 +205,42 @@ plot(aligned$tree)   # the pruned tree
 The `$data` and `$tree` components now have matching species, ready for
 comparative analysis.
 
+## Next step: fill missing values with pigauto
+
+Trait tables often have gaps. The sister package
+[pigauto](https://itchyshin.github.io/pigauto/) fills them from the
+phylogeny and the other traits. It is a separate package that
+prepR4pcm does not install (`pak::pak("itchyshin/pigauto")`), so this
+chunk is not run here.
+
+pigauto matches names letter for letter, so reconcile first, read the
+mapping, then apply it with `drop_unresolved = FALSE` to keep every row
+of your table.
+
+```{r pigauto-next, eval = FALSE}
+gappy <- trait_data
+gappy$brain_mass[3] <- NA      # hide one value (Gorilla)
+
+rec <- reconcile_tree(gappy, tree, x_species = "species",
+                      authority = NULL)
+reconcile_mapping(rec)         # check every row that is not exact
+aligned <- reconcile_apply(rec, data = gappy, tree = tree,
+                           species_col = "species",
+                           drop_unresolved = FALSE)
+
+filled <- pigauto::impute(aligned$data, aligned$tree,
+                          species_col = "species")
+filled$completed
+```
+
+`Cebus capucinus` is not on the tree, so it stays in the table but
+pigauto does not use it in the model, and it would not fill a gap for
+that species. pigauto treats every column except the species column as a
+trait, so remove the others first. Six species are far too few to trust
+a filled value: this only shows the calls. pigauto's article
+[Match species names before imputation](https://itchyshin.github.io/pigauto/articles/species-names.html)
+works through a table with more name problems.
+
 ## Example 2: Reconcile two datasets
 
 `prepR4pcm` can also reconcile species names *between two datasets*,

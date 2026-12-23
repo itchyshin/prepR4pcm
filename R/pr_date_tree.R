@@ -14,8 +14,8 @@
 #' al. 2024, \emph{Systematic Biology} 73:470). Returns a result with
 #' the same shape as [pr_get_tree()] so downstream PCM workflows ---
 #' including \href{https://itchyshin.github.io/pigauto/}{pigauto}'s
-#' posterior-tree imputation --- can consume it without further glue
-#' code.
+#' gap filling on each tree (after the tips are renamed to the names in
+#' your data with [reconcile_apply()]) --- can treat both alike.
 #'
 #' @section When to use this:
 #' Use `pr_date_tree()` when you already have a topology (e.g. from a

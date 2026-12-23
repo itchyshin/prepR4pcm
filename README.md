@@ -250,6 +250,36 @@ backends](https://itchyshin.github.io/prepR4pcm/articles/comparing-tree-backends
 vignette summarises which one to pick for a given taxon and what
 “`n_tree > 1`” returns in each case.
 
+## Next step: fill missing values with pigauto
+
+If your trait table has gaps, the sister package
+[pigauto](https://itchyshin.github.io/pigauto/) can fill them from the
+phylogeny and the other traits. Install it separately with
+`pak::pak("itchyshin/pigauto")`. Here `my_data` (with a `species` column
+and only trait columns besides it) and `my_tree` stand for your own table
+and tree.
+
+``` r
+library(prepR4pcm)
+
+rec <- reconcile_tree(my_data, my_tree, x_species = "species",
+                      authority = NULL)
+reconcile_mapping(rec)   # check every row that is not exact
+
+aligned <- reconcile_apply(rec, data = my_data, tree = my_tree,
+                           species_col = "species",
+                           drop_unresolved = FALSE)
+
+filled <- pigauto::impute(aligned$data, aligned$tree,
+                          species_col = "species")
+filled$completed
+```
+
+Keep `drop_unresolved = FALSE` so that no row of your table is lost.
+Species that are not on the tree stay in the table, but pigauto does not
+fill their gaps. See
+[Match species names before imputation](https://itchyshin.github.io/pigauto/articles/species-names.html).
+
 ## Vignettes
 
 - [Getting
@@ -270,9 +300,8 @@ vignette summarises which one to pick for a given taxon and what
 - [Posterior-Tree Pipeline (prepR4pcm +
   pigauto)](https://itchyshin.github.io/prepR4pcm/articles/posterior-tree-pipeline.html)
   ([source](vignettes/posterior-tree-pipeline.Rmd)) — fetching a
-  posterior of trees, imputing missing trait values, and pooling
-  estimates with valid standard errors via Rubin’s rules so both the
-  tree-choice and imputation uncertainties are propagated
+  posterior of trees, filling missing trait values on each with pigauto,
+  and checking how much the results depend on the tree
 - [Comparing Tree
   Backends](https://itchyshin.github.io/prepR4pcm/articles/comparing-tree-backends.html)
   ([source](vignettes/comparing-tree-backends.Rmd)) — when do `rotl`,

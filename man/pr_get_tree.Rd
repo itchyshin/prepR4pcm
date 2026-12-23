@@ -427,7 +427,9 @@ and reachable;
 \code{\link[=pr_tree_cache_dir]{pr_tree_cache_dir()}} / \code{\link[=pr_tree_cache_status]{pr_tree_cache_status()}} /
 \code{\link[=pr_tree_cache_clear]{pr_tree_cache_clear()}} for managing the on-disk cache.
 The companion package
-\href{https://itchyshin.github.io/pigauto/}{pigauto} consumes a
-\code{multiPhylo} directly via \code{multi_impute_trees()} for posterior-
-tree PCMs --- request a posterior sample with \code{n_tree > 1}.
+\href{https://itchyshin.github.io/pigauto/}{pigauto} can fill
+missing trait values on each tree of a \code{multiPhylo} with
+\code{multi_impute_trees()}, once \code{\link[=reconcile_apply]{reconcile_apply()}} has given the tips
+the names in your data --- request a posterior sample with
+\code{n_tree > 1}.
 }

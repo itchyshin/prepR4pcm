@@ -31,9 +31,11 @@ home:
     Reconcile species names across datasets and phylogenetic trees for
     ecologists and evolutionary biologists running PGLS, phylogenetic
     mixed models, and other PCMs. Sister package
-    [pigauto](https://itchyshin.github.io/pigauto/) consumes the
-    posterior of trees that prepR4pcm produces and propagates both
-    tree- and imputation-uncertainty into pooled estimates.
+    [pigauto](https://itchyshin.github.io/pigauto/) fills missing
+    trait values using a phylogeny, once you have matched the names.
+  links:
+  - text: "pigauto: fill missing trait values"
+    href: https://itchyshin.github.io/pigauto/
 
 navbar:
   structure:
