@@ -61,10 +61,19 @@ pr_extract_tips <- function(tree) {
 #' @return An `ape::phylo` object.
 #' @keywords internal
 pr_load_tree <- function(tree) {
+  arg <- rlang::as_label(substitute(tree))
+  call <- caller_env()
+
   if (inherits(tree, "phylo")) {
     return(pr_validate_tree(tree))
   }
   if (inherits(tree, "multiPhylo")) {
+    if (length(tree) == 0L) {
+      cli::cli_abort(
+        "{.arg {arg}} is a multiPhylo with 0 trees.",
+        call = call
+      )
+    }
     cli_alert_warning("Received multiPhylo with {length(tree)} trees; using the first.")
     return(pr_validate_tree(tree[[1]]))
   }
@@ -73,7 +82,7 @@ pr_load_tree <- function(tree) {
     if (!file.exists(tree)) {
       abort(
         c("Tree file not found.", "x" = paste0("Path: ", tree)),
-        call = caller_env()
+        call = call
       )
     }
 
@@ -83,19 +92,13 @@ pr_load_tree <- function(tree) {
     if (ext %in% c("nex", "nexus")) {
       tryCatch({
         result <- ape::read.nexus(tree)
-        if (inherits(result, "multiPhylo")) {
-          cli_alert_warning(
-            "File contains {length(result)} trees; using the first."
-          )
-          result <- result[[1]]
-        }
-        return(pr_validate_tree(result))
+        return(.pr_unwrap_file_tree(result, call = call))
       },
         error = function(e) {
           abort(
             c("Failed to read Nexus tree file.",
               "x" = conditionMessage(e)),
-            call = caller_env()
+            call = call
           )
         }
       )
@@ -104,32 +107,20 @@ pr_load_tree <- function(tree) {
     # Try Newick for everything else
     tryCatch({
       result <- ape::read.tree(tree)
-      if (inherits(result, "multiPhylo")) {
-        cli_alert_warning(
-          "File contains {length(result)} trees; using the first."
-        )
-        result <- result[[1]]
-      }
-      return(pr_validate_tree(result))
+      return(.pr_unwrap_file_tree(result, call = call))
     },
       error = function(e) {
         # If Newick fails, try Nexus as fallback
         tryCatch({
           result <- ape::read.nexus(tree)
-          if (inherits(result, "multiPhylo")) {
-            cli_alert_warning(
-              "File contains {length(result)} trees; using the first."
-            )
-            result <- result[[1]]
-          }
-          return(pr_validate_tree(result))
+          return(.pr_unwrap_file_tree(result, call = call))
         },
           error = function(e2) {
             abort(
               c("Failed to read tree file as Newick or Nexus.",
                 "x" = paste0("Newick error: ", conditionMessage(e)),
                 "x" = paste0("Nexus error: ", conditionMessage(e2))),
-              call = caller_env()
+              call = call
             )
           }
         )
@@ -137,11 +128,24 @@ pr_load_tree <- function(tree) {
     )
   }
 
-  abort(
-    c("`tree` must be an ape::phylo object or a file path.",
-      "i" = paste0("Got: ", class(tree)[1])),
-    call = caller_env()
+  cli::cli_abort(
+    c("{.arg {arg}} must be an ape::phylo object or a file path.",
+      "i" = "Got: {class(tree)[1]}"),
+    call = call
   )
+}
+
+.pr_unwrap_file_tree <- function(result, call = caller_env()) {
+  if (inherits(result, "multiPhylo")) {
+    if (length(result) == 0L) {
+      abort("Tree file contains 0 trees.", call = call)
+    }
+    cli_alert_warning(
+      "File contains {length(result)} trees; using the first."
+    )
+    result <- result[[1]]
+  }
+  pr_validate_tree(result)
 }
 
 
