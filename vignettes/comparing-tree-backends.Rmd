@@ -311,21 +311,26 @@ related. This is the genuinely interesting case.
   and have no taxon-specific tree.
 
 The companion package
-[pigauto](https://itchyshin.github.io/pigauto/) is built for this:
-hand it the multiPhylo of every backend's tree, fit your model on
-each, and pool the results via Rubin's rules. A single-tree
-analysis reports its confidence intervals as if the tree were known
-exactly — but it is not, and a different backend would have given a
-different tree. Pooling across the backends' trees widens the
-intervals to absorb that *tree-choice uncertainty*, so the reported
-intervals are not falsely narrow.
+[pigauto](https://itchyshin.github.io/pigauto/) can show how much your
+filled trait values depend on the choice of backend. Give each tree the
+names used in your table first, then fill the gaps once on each tree.
+Each tree needs branch lengths, so the `rotl` synthesis tree is left out.
+This does not pool the results or give a standard error that covers the
+choice of tree. Report a range.
 
 ```{r pigauto-multi-backend}
-# Fitting across backends (not just within a backend's posterior)
-all_trees <- structure(list(res_rotl$tree, res_fishtree$tree,
-                            res_rtrees$tree[[1]]),
-                       class = "multiPhylo")
-# pigauto::multi_impute_trees(trait_data, all_trees, m_per_tree = 5)
+# trait_data: a `species` column plus your trait columns
+all_trees <- lapply(list(res_fishtree$tree, res_rtrees$tree), function(one) {
+  rec <- reconcile_tree(trait_data, one, x_species = "species",
+                        authority = NULL)
+  print(reconcile_mapping(rec))   # check every row that is not exact
+  reconcile_apply(rec, tree = one)$tree
+})
+
+mi <- pigauto::multi_impute_trees(trait_data, trees = all_trees,
+                                  species_col = "species", m_per_tree = 1,
+                                  share_gnn = FALSE)
+# mi$datasets: one completed table per backend
 ```
 
 ### When branch-length correlation is low

@@ -2,6 +2,8 @@
 
 The changes below are GitHub development changes and are not yet on CRAN.
 
+* Documentation for use with pigauto is corrected. The posterior-tree vignette now relabels every tree, passes `species_col`, and compares filled values between trees instead of claiming pooled standard errors, which pigauto does not provide. The README and the getting-started vignette show how to fill missing values with pigauto after reconciliation.
+
 * `reconcile_data()`, `reconcile_tree()`, `reconcile_trees()`, `reconcile_multi()`, and `reconcile_to_trees()` accept a frozen identity `backbone`. Comparable distinct accepted IDs now block automatic synonym and fuzzy matches and guard exact/normalised pairs covered by that backbone. Withheld pairs are available through `reconcile_candidates()`, interactive identity review, summaries, HTML reports, and a separate CSV export; deliberate pair-specific overrides retain the evidence (#139).
 * Taxadb lookup no longer chooses the first conflicting accepted or synonym target. Ambiguous records remain unresolved, lookup errors are distinguished from genuine not-found results, and GNverifier record IDs are not treated as canonical accepted-taxon IDs for the guard (#139).
 

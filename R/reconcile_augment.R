@@ -182,9 +182,9 @@
 #'   yet; [pr_date_tree()] for time-calibrating an existing topology;
 #'   [pr_cite_tree()] for formatting tree provenance citations. The
 #'   companion package
-#'   \href{https://itchyshin.github.io/pigauto/}{pigauto} consumes the
-#'   resulting tree (or `multiPhylo`) directly via
-#'   `multi_impute_trees()` for posterior-tree PCMs.
+#'   \href{https://itchyshin.github.io/pigauto/}{pigauto} can use the
+#'   resulting tree to fill missing trait values, and
+#'   `multi_impute_trees()` does so on each tree of a `multiPhylo`.
 #'
 #' @references
 #' Paradis, E. & Schliep, K. (2019). ape 5.0: an environment for modern

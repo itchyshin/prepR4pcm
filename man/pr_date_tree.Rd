@@ -66,8 +66,8 @@ DateLife's database of pre-computed chronograms (Sanchez Reyes et
 al. 2024, \emph{Systematic Biology} 73:470). Returns a result with
 the same shape as \code{\link[=pr_get_tree]{pr_get_tree()}} so downstream PCM workflows ---
 including \href{https://itchyshin.github.io/pigauto/}{pigauto}'s
-posterior-tree imputation --- can consume it without further glue
-code.
+gap filling on each tree (after the tips are renamed to the names in
+your data with \code{\link[=reconcile_apply]{reconcile_apply()}}) --- can treat both alike.
 }
 \section{When to use this}{
 

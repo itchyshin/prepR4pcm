@@ -249,6 +249,7 @@ test_that("`pkg::` references in vignettes/man point to real packages", {
     "glmmTMB", # `?pr_phylo_cor` mentions as downstream consumer
     "memoise", # NEWS.md prose about caching strategy
     "phangorn", # comparing-tree-backends.Rmd: alternative consensus tool
+    "nlme", # posterior-tree-pipeline.Rmd: per-tree refit (eval = FALSE)
     "datelife", # optional GitHub-only backend, guarded at runtime
     "U.PhyloMaker", # optional GitHub-only augmentation backend
     "V.PhyloMaker", # optional GitHub-only augmentation backend

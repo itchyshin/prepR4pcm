@@ -22,31 +22,29 @@ typically a point estimate from a posterior, the trait data
 typically have missing values, and each of those is its own source
 of uncertainty.
 
-This vignette walks through a pipeline that handles both:
+This vignette shows how far the two packages take you with both, and
+where they stop:
 
 1. **prepR4pcm** reconciles species names, fetches a *posterior of
    trees* (not just one), and prepares the data for downstream
    modelling.
-2. **[pigauto](https://itchyshin.github.io/pigauto/)** imputes the
-   missing trait values, fits the model on each posterior tree, and
-   pools the results via Rubin's rules so the reported standard
-   errors reflect both the tree and imputation uncertainty.
+2. **[pigauto](https://itchyshin.github.io/pigauto/)** fills the
+   missing trait values once on each tree, so you can see how much the
+   filled values, and your estimates, change between trees.
 
-The two packages compose: prepR4pcm produces `multiPhylo`, pigauto
-consumes `multiPhylo`. Once the contract is set up, swapping the
-backend (rtrees vs datelife vs fishtree) doesn't change the rest of
-the pipeline.
+pigauto does not pool results across trees. It gives you no standard
+error or interval that covers both the choice of tree and the missing
+values. The comparison between trees is a sensitivity check.
 
 ## What we'll build
 
-A model-ready dataset for fish, with:
+A small example for fish, with:
 
 - A posterior of 50 fish chronograms from the Fish Tree of Life
   (Rabosky et al. 2018).
-- 5 imputations of the missing trait values per tree (so 5 × 50 =
-  250 model fits — adjust `m_per_tree` upward for a real analysis).
-- Pooled estimates with valid standard errors that account for both
-  axes of uncertainty.
+- One completed trait table per tree (50 tables).
+- The range of each filled value, and of one model estimate, across
+  those trees.
 
 ```{r setup}
 library(prepR4pcm)
@@ -151,23 +149,37 @@ rec <- reconcile_tree(my_data, trees$tree[[1]],
                       x_species = "species",
                       authority = NULL)   # tree tips are plain binomials
 rec        # match summary: 1 exact, 2 normalized, 0 unresolved
+reconcile_mapping(rec)   # read this: check every row that is not exact
 
 aligned <- reconcile_apply(rec,
                            data            = my_data,
                            tree            = trees$tree[[1]],
                            species_col     = "species",
-                           drop_unresolved = TRUE)
+                           drop_unresolved = FALSE)
 
-aligned$data    # one row per tree tip — the model-ready frame
+aligned$data    # your rows, all of them
 #>               species body_size
 #> 1         Salmo salar        98
 #> 2         Esox_lucius        NA
 #> 3 Oncorhynchus mykiss        50
 ```
 
-`aligned$data` carries one row per species in the tree, with
-`Esox_lucius` keeping the `NA` that pigauto will impute;
-`aligned$tree` is the matching pruned tree.
+`aligned$data` keeps every row of your table, with `Esox_lucius`
+keeping the `NA` that pigauto will fill. `aligned$tree` is the matching
+tree, with its tips renamed to the names in your table. Keep
+`drop_unresolved = FALSE` (the default) here, because `TRUE` would drop
+measured species that are not on the tree.
+
+The other 49 trees still carry their original tip labels, and pigauto
+matches names letter for letter. Relabel every tree with the same
+mapping:
+
+```{r relabel, eval = FALSE}
+trees_named <- lapply(trees$tree, function(one) {
+  reconcile_apply(rec, tree = one)$tree
+})
+class(trees_named) <- "multiPhylo"
+```
 
 ## Step 3 — Format citations (do this *before* you submit)
 
@@ -186,39 +198,68 @@ cat(pr_cite_tree(trees, format = "bibtex"))
 
 ## Step 4 — Hand the posterior to pigauto
 
-This is the contract. `pigauto::multi_impute_trees(df, trees, m_per_tree)`
-takes `df` (data with NAs) and `trees` (`multiPhylo`) and returns
-`m_per_tree` complete-data imputations *per tree*. The output knows
-which imputation came from which tree, and pigauto's pooling step
-later uses that index.
+`pigauto::multi_impute_trees()` takes the table with its gaps and the
+relabelled trees, and returns one completed table per tree. Name the
+species column with `species_col`, and remove any other column that is
+not a trait.
 
 ```{r pigauto, eval = FALSE}
 library(pigauto)
 
-# 5 imputations per tree × 50 trees = 250 complete datasets
 mi <- multi_impute_trees(aligned$data,
-                         trees      = trees$tree,
-                         m_per_tree = 5)
+                         trees       = trees_named,
+                         species_col = "species",
+                         m_per_tree  = 1,
+                         share_gnn   = FALSE,  # fit each tree separately
+                         seed        = 1)
 
-# Fit your model to each completed dataset. Replace the formula
-# with whatever your hypothesis is.
-fits <- with_imputations(mi, function(df) {
-  glmmTMB::glmmTMB(body_size ~ 1 + (1 | species),
-                   data = df)
-})
+# One row per species, one column per tree
+fills <- sapply(mi$datasets, function(d) d$body_size)
+rownames(fills) <- aligned$data$species
 
-# Pool via Rubin's rules — the standard errors reflect BOTH the
-# imputation uncertainty AND the tree-posterior uncertainty.
-pooled <- pool_mi(fits,
-                  coef_fun = function(fit) fixef(fit)$cond,
-                  vcov_fun = function(fit) vcov(fit)$cond)
-
-pooled
+# Range of each filled value across the trees
+gaps <- is.na(aligned$data$body_size)
+apply(fills[gaps, , drop = FALSE], 1, range)
 ```
 
-The reported intervals are wider than the equivalent
-single-tree-single-imputation pipeline — and *correctly* so. The
-narrower intervals were always overconfident.
+Keep `share_gnn = FALSE`. In pigauto 0.12.0 and earlier the default
+could give predictions to the wrong species when the trees list their
+tips in different orders.
+
+To see whether a model estimate depends on the tree, refit your model to
+each completed table with the tree that filled it
+(`mi$tree_index` records which one). Replace the formula with whatever
+your hypothesis is.
+
+```{r refit, eval = FALSE}
+estimates <- sapply(seq_along(mi$datasets), function(i) {
+  tree <- trees_named[[mi$tree_index[i]]]
+  dat  <- mi$datasets[[i]]
+  dat  <- dat[dat$species %in% tree$tip.label, ]
+  fit  <- nlme::gls(
+    body_size ~ 1, data = dat, method = "ML",
+    correlation = ape::corBrownian(phy = tree, form = ~species)
+  )
+  coef(fit)[[1]]
+})
+range(estimates)
+```
+
+### What this does not give you
+
+Report the result as a range across trees. Do not pool it. Each table
+holds a single predicted value for each gap, so the differences between
+tables leave out how uncertain that value is on any one tree.
+`with_imputations()` and `pool_mi()` refuse the output of
+`multi_impute_trees()`, and pigauto has no supported pooled standard
+error for many trees. See
+[pigauto's tree sensitivity tutorial](https://itchyshin.github.io/pigauto/articles/tree-uncertainty.html).
+For missing values on a single tree, pigauto has an experimental route
+to a pooled slope for continuous traits, with conditions that you should
+[read first](https://itchyshin.github.io/pigauto/articles/multiple-imputation.html).
+
+Three species are enough to show the calls, not to learn anything from
+the filled values.
 
 ## Choosing a backend
 
@@ -249,9 +290,8 @@ For the dating-only case (you already have a topology):
   [comparing tree backends vignette](comparing-tree-backends.html)).
   For richer visual comparison use `phytools::cophyloplot()` or
   `phangorn::densiTree()`.
-- **Trait imputation alone.** That's pigauto's `impute()` /
-  `multi_impute()`. This vignette skips straight to the
-  trees-aware variant because that's the integration point.
+- **Filling gaps on a single tree.** That is pigauto's `impute()`. See
+  [Getting started](getting-started.html#next-step-fill-missing-values-with-pigauto).
 
 For repeated runs of the same retrieval (e.g. while iterating on a
 manuscript), pass `cache = TRUE` to `pr_get_tree()`. The cache lives
@@ -263,8 +303,9 @@ under `tools::R_user_dir()` by default; redirect with
 - `?pr_get_tree`, `?pr_date_tree`, `?pr_cite_tree`,
   `?reconcile_augment` --- the four entry points for prepR4pcm's
   tree-handling.
-- [pigauto's full PCM workflow vignette](https://itchyshin.github.io/pigauto/articles/mixed-types.html)
-  --- the downstream half, in detail.
+- [Match species names before imputation](https://itchyshin.github.io/pigauto/articles/species-names.html)
+  and [sensitivity to the tree](https://itchyshin.github.io/pigauto/articles/tree-uncertainty.html),
+  both on the pigauto website.
 - Sanchez Reyes et al. (2024). *DateLife: Leveraging databases and
   analytical tools to reveal the dated Tree of Life.* Systematic
   Biology 73(2): 470–485.

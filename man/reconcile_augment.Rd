@@ -289,9 +289,9 @@ candidate tree from external resources when you don't have a tree
 yet; \code{\link[=pr_date_tree]{pr_date_tree()}} for time-calibrating an existing topology;
 \code{\link[=pr_cite_tree]{pr_cite_tree()}} for formatting tree provenance citations. The
 companion package
-\href{https://itchyshin.github.io/pigauto/}{pigauto} consumes the
-resulting tree (or \code{multiPhylo}) directly via
-\code{multi_impute_trees()} for posterior-tree PCMs.
+\href{https://itchyshin.github.io/pigauto/}{pigauto} can use the
+resulting tree to fill missing trait values, and
+\code{multi_impute_trees()} does so on each tree of a \code{multiPhylo}.
 
 Other reconciliation functions:
 \code{\link[=reconcile_apply]{reconcile_apply()}},
